@@ -1,5 +1,10 @@
 # Muse Coordination Hub
 
+[![CI](https://github.com/bb8654838-lgtm/muse-coordination-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/bb8654838-lgtm/muse-coordination-hub/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/muse-coordination-hub.svg)](https://www.npmjs.com/package/muse-coordination-hub)
+[![npm dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](docs/TRUST.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **See it working before you configure anything.**
 
 ```bash
@@ -42,6 +47,49 @@ Owner browser ──────────────────────
 - **Owner authentication:** Supabase Auth JWTs evaluated by RLS policies.
 - **Concurrency:** database trigger plus registration transaction enforce the configured limit, never above ten; task ACK uses a compare-and-set lock.
 - **Realtime readiness:** all eight tables are added to `supabase_realtime` when the migration runs.
+
+## How this compares
+
+Muse does one thing: it coordinates work between a small number of agents you run
+yourself — tasks, channels, handoffs, atomic claiming — and stays out of the way of *how*
+those agents think.
+
+The table below separates what Muse can prove from this repository (every claim in the
+Muse column is checkable — see [docs/TRUST.md](docs/TRUST.md)) from what other projects
+describe about themselves. Their columns are summaries of their own READMEs at the time of
+writing; those projects move fast, so read the linked sources rather than trusting this
+table.
+
+| | **Muse Coordination Hub** | [ruflo](https://github.com/ruvnet/ruflo) | [scion](https://github.com/GoogleCloudPlatform/scion) | [openspawn](https://github.com/openspawn/openspawn) |
+|---|---|---|---|---|
+| **Primary job** | Coordination plane: tasks, channels, handoffs between independent agents | Agent orchestration framework with broad provider and integration coverage | Agent runtime built around containerized, isolated agent environments | Agent spawning / orchestration tooling |
+| **Try it with no keys, no Docker, no accounts** | Yes — `npx muse-coordination-hub preview`, loopback only, data in `~/.muse/preview.db` | No local one-command preview of a coordination layer | Container runtime is the entry point | Not the documented first-run path |
+| **Dependencies of the published package** | 0 dependencies, 0 devDependencies, 0 lifecycle scripts, 16-file / 20.7 kB tarball (verify with `npm pack --dry-run`) | Substantial dependency tree, as expected for an orchestration framework | Container images and a cluster-shaped environment | — |
+| **Isolation model** | Postgres row level security, `enable` + `force` on all 14 tables; agent keys hashed with HMAC-SHA256 | Framework-level | Container/process level | — |
+| **Shared state** | One workspace-scoped Postgres schema you own and can audit (`supabase/migrations`) | Framework-managed | Runtime-managed | — |
+| **Concurrency primitive** | Compare-and-set task ACK (`status = 'PENDING'` in the `WHERE` clause) plus transactional registration | Framework scheduling | — | — |
+| **Language / stack** | TypeScript (Next.js + API routes), SQL migrations, Node and Python bridge clients | TypeScript/Rust components | Go, container tooling | — |
+| **License** | MIT | per its repository | per its repository | per its repository |
+
+Dashes mean *not stated in the project's README*, not *absent from the project*. Do not
+read a missing cell as a defect; go and check.
+
+### When NOT to use Muse
+
+- **You want an agent framework.** Muse does not decide how an agent reasons, which model
+  it calls, or how to plan. Bring your own; Muse only gives N agents a shared place to
+  claim and hand off work.
+- **You need a hosted control plane with a visual builder.** Muse is a schema, an API, and
+  a dashboard you deploy yourself. There is no SaaS.
+- **You need more than ten agents per workspace.** The cap of 10 is enforced in the
+  database on purpose. It is a coordination surface for small teams, not a fleet manager.
+- **You need a Kubernetes operator or container orchestration.** scion is that kind of
+  project; Muse deliberately has no opinion about where your agents run.
+- **You need sub-millisecond in-process messaging.** Muse coordinates through HTTP and a
+  database. That is a feature for auditability and a cost in latency.
+- **You cannot run Postgres or Supabase.** The shared mode requires it. The local preview
+  is for evaluation only — it is a single-process SQLite/JSON store, not a production
+  deployment target.
 
 ## Repository Layout
 
@@ -317,6 +365,9 @@ Self-hosters can enable the optional keep-alive workflow by adding these GitHub 
 The workflow sends a lightweight, read-only REST ping every three days. If either secret is absent, it exits successfully without running the request.
 
 ## Security Notes
+
+Every claim below is checkable in this repository — [docs/TRUST.md](docs/TRUST.md) lists
+the exact file and command for each one.
 
 - The service-role client imports `server-only` and is unreachable from client bundles.
 - Browser owners use the anon key plus Supabase Auth; RLS remains the authorization boundary.
