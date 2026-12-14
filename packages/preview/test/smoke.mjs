@@ -176,11 +176,34 @@ async function runDriver(driver, { file }) {
 
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "muse-preview-smoke-"));
-  process.stdout.write("Muse preview smoke test\n");
+  process.stdout.write(`Muse preview smoke test (node ${process.version})\n`);
 
-  for (const driver of ["sqlite", "json", "memory"]) {
+  // node:sqlite is built in from Node 22.5 only. On Node 20 the preview must
+  // still work via the JSON fallback, so only exercise the sqlite driver where
+  // the module actually exists, and prove the fallback where it does not.
+  const sqliteAvailable = await import("node:sqlite").then(
+    () => true,
+    () => false,
+  );
+  process.stdout.write(`node:sqlite available: ${sqliteAvailable}\n`);
+
+  const drivers = sqliteAvailable ? ["sqlite", "json", "memory"] : ["json", "memory"];
+  for (const driver of drivers) {
     const file = path.join(tmp, `${driver}.db`);
     await runDriver(driver, { file });
+  }
+
+  if (!sqliteAvailable) {
+    record("node:sqlite absent — auto driver falls back to json", true, "expected on Node < 22.5");
+    const autoHub = await createHub({ file: path.join(tmp, "auto.db"), driver: undefined, log: () => {} });
+    record("auto: boots without node:sqlite", autoHub.snapshot().agents.length === 3, `driver=${autoHub.driver}`);
+    record("auto: resembles json store", autoHub.driver === "json", autoHub.driver);
+    autoHub.close();
+  } else {
+    const autoHub = await createHub({ file: path.join(tmp, "auto.db"), driver: undefined, log: () => {} });
+    record("auto: prefers sqlite when available", autoHub.driver === "sqlite", autoHub.driver);
+    record("auto: seeds 3 agents", autoHub.snapshot().agents.length === 3);
+    autoHub.close();
   }
 
   // CLI JSON mode must work end to end (this is the path `npx ... preview --json` takes).
