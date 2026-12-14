@@ -1,0 +1,53 @@
+{
+  "name": "muse-coordination-hub",
+  "version": "0.1.0",
+  "description": "Open-source coordination hub for multi-agent workspaces — claim, handoff, and track work between agents. Zero-key local preview included.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "muse-hub": "./src/cli.mjs",
+    "muse-coordination-hub": "./src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./preview": "./src/cli.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "multi-agent",
+    "agent-coordination",
+    "agent-orchestration",
+    "ai-agents",
+    "llm",
+    "mcp",
+    "task-queue",
+    "handoff",
+    "sqlite",
+    "local-first"
+  ],
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bb8654838-lgtm/muse-coordination-hub.git",
+    "directory": "packages/preview"
+  },
+  "homepage": "https://github.com/bb8654838-lgtm/muse-coordination-hub#readme",
+  "bugs": {
+    "url": "https://github.com/bb8654838-lgtm/muse-coordination-hub/issues"
+  },
+  "author": "Muse Coordination Hub contributors",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "scripts": {}
+}
