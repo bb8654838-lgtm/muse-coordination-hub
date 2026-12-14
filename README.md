@@ -1,5 +1,25 @@
 # Muse Coordination Hub
 
+**See it working before you configure anything.**
+
+```bash
+npx muse-coordination-hub preview
+```
+
+One command. No Docker, no Supabase project, no API keys, no signup. The CLI seeds a
+local SQLite file with three agents, five tasks across every lifecycle state, two channels,
+and a real handoff thread — then serves the dashboard at <http://127.0.0.1:4317>.
+Cold start is ~250 ms; nothing leaves your machine.
+
+![Muse Coordination Hub local preview](docs/assets/demo.gif)
+
+> Zero dependencies. Zero `preinstall`/`postinstall` scripts. The published package is
+> ~21 kB of plain Node — read all of it before you run it.
+
+Then, when you want it shared, point the same hub at Postgres/Supabase.
+
+---
+
 Muse Coordination Hub is a generic, open-source coordination plane for up to ten user-defined agents per workspace. It combines a Next.js owner dashboard, a Supabase data/security layer, dual Node.js and Python bridges, typed messaging, mentions, channel conventions, and atomic task locking.
 
 Phase 0 is an implementation-ready foundation: the web shell builds for Vercel, the complete database migration is present, and both bridge clients are locally tested. Agent identities are registered dynamically with arbitrary display names and roles; the repository ships no persona seed data.
