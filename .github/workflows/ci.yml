@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default. Nothing in this workflow needs to write to the repo.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Build-only placeholders. The typecheck, test suite and production build are
+  # all designed to run with no real secrets — if a real credential ever becomes
+  # required for CI, that is a regression, not a setup error.
+  NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+  SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
+  MUSE_AGENT_KEY_PEPPER: ci-placeholder-agent-pepper-0000000000000000000000000000
+  MUSE_INVITE_PEPPER: ci-placeholder-invite-pepper-00000000000000000000000000000
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Schema invariants, type checking, and the full repo test suite.
+  # ---------------------------------------------------------------------------
+  quality:
+    name: Schema, types & test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect Python requirements
+        id: py
+        run: |
+          if ls tests/test_*.py >/dev/null 2>&1; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.py.outputs.needed == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate schema invariants
+        run: npm run validate:schema
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Full test suite
+        run: npm test
+
+  # ---------------------------------------------------------------------------
+  # The published package, on both ends of the supported Node range.
+  # Node 20 proves the JSON fallback path; Node 22 proves the native node:sqlite
+  # path. The smoke test itself skips the sqlite driver when the module is absent
+  # and asserts the fallback instead, so both legs must pass.
+  # ---------------------------------------------------------------------------
+  preview:
+    name: Preview smoke (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Driver capability probe
+        run: |
+          node -e '
+            const v = process.version;
+            import("node:sqlite").then(
+              () => console.log(`node ${v}: node:sqlite available -> sqlite driver exercised`),
+              () => console.log(`node ${v}: node:sqlite absent -> JSON fallback asserted`),
+            );
+          '
+
+      - name: Preview smoke tests (all drivers)
+        run: node packages/preview/test/smoke.mjs
+
+      - name: Preview live boot (real CLI, real HTTP, clean shutdown)
+        run: node packages/preview/test/live-boot.mjs
+
+      - name: npm tarball contract
+        working-directory: packages/preview
+        run: |
+          node -e '
+            const p = require("./package.json");
+            const fail = (m) => { console.error(m); process.exit(1); };
+            if (Object.keys(p.dependencies || {}).length) fail("FAIL: runtime dependencies present");
+            if (Object.keys(p.devDependencies || {}).length) fail("FAIL: devDependencies present");
+            for (const bad of ["preinstall", "postinstall", "prepare", "install"]) {
+              if (p.scripts && p.scripts[bad]) fail(`FAIL: lifecycle script ${bad} present`);
+            }
+            console.log("OK: zero dependencies, zero lifecycle scripts");
+          '
+          npm pack --dry-run
+
+  # ---------------------------------------------------------------------------
+  # The production build. Mirrors what Vercel runs, with placeholder env values.
+  # ---------------------------------------------------------------------------
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
