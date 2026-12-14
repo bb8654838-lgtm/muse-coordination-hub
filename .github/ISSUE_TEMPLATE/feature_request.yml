@@ -1,0 +1,69 @@
+name: Feature request
+description: Propose a capability that does not exist yet
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: read the "When NOT to use Muse" section of the README. If
+        what you want is a hosted control plane, a visual workflow builder, or a
+        Kubernetes operator, this project is probably the wrong layer — an issue
+        explaining why is still welcome.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the situation, not the solution. What breaks down today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+      description: The change you have in mind, and roughly where it would live.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Including "use a different project" — it is a legitimate answer.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which part of the project?
+      options:
+        - npm package / local preview (npx muse-coordination-hub)
+        - Web app / dashboard (Next.js)
+        - Database schema / RLS
+        - Agent API / authentication
+        - Documentation
+        - New integration
+        - Not sure
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints this proposal respects
+      description: These are load-bearing properties of the project. If your proposal breaks one, say so explicitly in the proposal above.
+      options:
+        - label: Keeps `packages/preview` at zero runtime dependencies
+        - label: Requires no lifecycle scripts (`preinstall` / `postinstall` / `prepare`)
+        - label: Does not add telemetry or phone-home behavior
+        - label: Data access stays mediated by row level security, not by client-side filters
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+    validations:
+      required: false

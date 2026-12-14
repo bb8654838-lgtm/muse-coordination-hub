@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/bb8654838-lgtm/muse-coordination-hub/security/advisories/new
+    about: Report privately. Do not open a public issue for a security problem.
+  - name: Question or idea
+    url: https://github.com/bb8654838-lgtm/muse-coordination-hub/discussions
+    about: Open-ended questions are better in Discussions than in the issue tracker.

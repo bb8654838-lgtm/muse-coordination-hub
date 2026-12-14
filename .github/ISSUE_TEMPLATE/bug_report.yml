@@ -1,0 +1,91 @@
+name: Bug report
+description: Something is broken or behaves differently than documented
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please **do not** file security issues here — see
+        [SECURITY.md](https://github.com/bb8654838-lgtm/muse-coordination-hub/blob/main/SECURITY.md)
+        for the private reporting channel.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The actual behavior, as precisely as you can state it.
+      placeholder: Running `npx muse-coordination-hub preview` exits with ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: The dashboard should serve on 127.0.0.1:4317 and print the bootstrap keys once.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: A minimal sequence. The shorter the better.
+      placeholder: |
+        1. git clone ...
+        2. npm ci
+        3. npm run build
+      render: bash
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which part of the project?
+      options:
+        - npm package / local preview (npx muse-coordination-hub)
+        - Web app / dashboard (Next.js)
+        - Database migrations / RLS
+        - Agent API / authentication
+        - Tests or CI
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Package version, commit hash, or "main as of <date>".
+      placeholder: muse-coordination-hub@0.1.0 / commit c79009b
+    validations:
+      required: true
+
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Output of `node -v`.
+      placeholder: v22.23.2
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04 / macOS 15 / Windows 11
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Paste the real output. Please remove any keys, tokens, or personal data first.
+      render: shell
+    validations:
+      required: false

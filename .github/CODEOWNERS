@@ -1,0 +1,19 @@
+# Code owners
+#
+# Every path in this repository is owned by the maintainer account. GitHub uses
+# this file to auto-request review on pull requests.
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+* @bb8654838-lgtm
+
+# Security boundaries get an explicit, visible owner.
+/supabase/migrations/        @bb8654838-lgtm
+/apps/web/lib/server/        @bb8654838-lgtm
+/apps/web/app/api/           @bb8654838-lgtm
+/SECURITY.md                 @bb8654838-lgtm
+
+# The published package has a hard zero-dependency contract.
+/packages/preview/           @bb8654838-lgtm
+
+# CI and repository automation.
+/.github/                    @bb8654838-lgtm
