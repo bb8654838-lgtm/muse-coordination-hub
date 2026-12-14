@@ -5,8 +5,8 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "muse-hub": "./src/cli.mjs",
-    "muse-coordination-hub": "./src/cli.mjs"
+    "muse-hub": "src/cli.mjs",
+    "muse-coordination-hub": "src/cli.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
