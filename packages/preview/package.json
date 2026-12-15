@@ -1,6 +1,6 @@
 {
   "name": "muse-coordination-hub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open-source coordination hub for multi-agent workspaces — claim, handoff, and track work between agents. Zero-key local preview included.",
   "license": "MIT",
   "type": "module",

@@ -49,7 +49,7 @@ Current output:
 
 ```text
 npm notice name: muse-coordination-hub
-npm notice version: 0.1.0
+npm notice version: 0.2.0
 npm notice package size: 29.1 kB
 npm notice unpacked size: 101.3 kB
 npm notice total files: 20
@@ -62,9 +62,9 @@ silently grow to include build output, fixtures, or local data.
 To inspect without installing anything:
 
 ```bash
-cd packages/preview && npm pack          # writes muse-coordination-hub-0.1.0.tgz
-tar -tzf muse-coordination-hub-0.1.0.tgz # list every file
-tar -xzOf muse-coordination-hub-0.1.0.tgz package/src/server.mjs | less
+cd packages/preview && npm pack          # writes muse-coordination-hub-0.2.0.tgz
+tar -tzf muse-coordination-hub-0.2.0.tgz # list every file
+tar -xzOf muse-coordination-hub-0.2.0.tgz package/src/server.mjs | less
 ```
 
 Or read the same files directly in [`packages/preview/src`](../packages/preview/src) on
