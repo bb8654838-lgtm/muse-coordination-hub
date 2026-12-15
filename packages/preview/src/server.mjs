@@ -1,5 +1,7 @@
 import http from "node:http";
 
+import { AGENT_CARD_PATHS, buildAgentCard } from "./a2a.mjs";
+import { createDispatcher, handleMessage } from "./mcp/server.mjs";
 import { boundedString, clampLimit, redact } from "./util.mjs";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -58,8 +60,9 @@ function bearer(req) {
  * Builds the preview HTTP server. Exported separately from `startServer` so
  * tests can bind it to port 0 and drive it without side effects.
  */
-export function createPreviewServer({ repo, driver = "sqlite", log = () => {} }) {
+export function createPreviewServer({ repo, driver = "sqlite", log = () => {}, dbPath = null }) {
   const workspace = repo.getOrCreateWorkspace();
+  const storeFile = () => dbPath ?? repo.store?.file ?? null;
 
   const authenticate = (req) => {
     const key = bearer(req);
@@ -96,6 +99,37 @@ export function createPreviewServer({ repo, driver = "sqlite", log = () => {} })
           workspace: workspace.id,
           uptimeSeconds: Math.round(process.uptime()),
         });
+      }
+
+      // ------------------------------------------------------- discovery (public)
+      if (method === "GET" && AGENT_CARD_PATHS.includes(path)) {
+        return sendJson(res, 200, buildAgentCard());
+      }
+
+      if (path === "/api/mcp" && method !== "POST") {
+        res.writeHead(405, { ...CORS, allow: "POST, OPTIONS" });
+        return res.end();
+      }
+
+      // ------------------------------------------- agent-authed MCP (HTTP/JSON-RPC)
+      if (path === "/api/mcp" && method === "POST") {
+        const agent = authenticate(req);
+        if (!agent) return error(res, 401, "unauthorized", "A valid agent key is required.");
+        repo.touchAgent(agent.id);
+        const body = await readJsonBody(req);
+        const dispatcher = createDispatcher(repo, { actor: agent.id, driver, dbPath: storeFile() }, log);
+        const batch = Array.isArray(body);
+        const incoming = batch ? body : [body];
+        if (incoming.length === 0) {
+          return error(res, 400, "invalid_request", "Empty JSON-RPC batch.");
+        }
+        const responses = [];
+        for (const message of incoming) {
+          const response = await handleMessage(dispatcher, message, log);
+          if (response) responses.push(response);
+        }
+        if (responses.length === 0) return sendJson(res, 202, { accepted: true });
+        return sendJson(res, 200, batch ? responses : responses[0]);
       }
 
       if (method === "GET" && path === "/api/snapshot") {

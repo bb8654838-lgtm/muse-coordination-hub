@@ -11,6 +11,9 @@ export { Repository } from "./repository.mjs";
 export { seedDemo } from "./seed.mjs";
 export { createPreviewServer } from "./server.mjs";
 export { openStore, resolveDbPath, DEFAULT_DB_FILE } from "./store/index.mjs";
+export { buildAgentCard, serializeAgentCard, AGENT_CARD_PATHS, AGENT_CARD_VERSION } from "./a2a.mjs";
+export { runMcpServer, createDispatcher, handleMessage } from "./mcp/server.mjs";
+export { toolDescriptors, RESOURCES } from "./mcp/tools.mjs";
 export { DEFAULT_HOST, DEFAULT_PORT, DEMO_AGENTS, CLAIM_TTL_SECONDS } from "./constants.mjs";
 
 import { Repository } from "./repository.mjs";

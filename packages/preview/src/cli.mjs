@@ -3,12 +3,18 @@ import { DEFAULT_HOST, DEFAULT_PORT, DEMO_AGENTS } from "./constants.mjs";
 import { Repository } from "./repository.mjs";
 import { seedDemo } from "./seed.mjs";
 import { createPreviewServer } from "./server.mjs";
+import { runMcpServer } from "./mcp/server.mjs";
 import { openStore, resolveDbPath } from "./store/index.mjs";
 
 const USAGE = `
 muse-coordination-hub — local preview
 
   npx muse-coordination-hub preview [options]
+  npx muse-coordination-hub mcp [--db <path>] [--reset]
+
+Commands
+  preview          Serve the local dashboard + HTTP API (default)
+  mcp              Serve MCP over stdio (JSON-RPC 2.0, newline-delimited)
 
 Options
   --port <n>       Port to listen on (default ${DEFAULT_PORT})
@@ -18,6 +24,10 @@ Options
   --json           Print the seeded snapshot and exit (for scripting/CI)
   --no-open        Do not print the browser hint
   -h, --help       Show this help
+
+MCP
+  \`mcp\` speaks MCP on stdout and logs on stderr, so it can be wired straight
+  into an MCP client config. Tools operate on the same local store as preview.
 
 Environment
   MUSE_PREVIEW_PORT, MUSE_PREVIEW_HOST, MUSE_PREVIEW_DB
@@ -83,6 +93,35 @@ async function main() {
 
   if (options.help) {
     process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
+
+  if (options.command === "mcp") {
+    const mcpFile = resolveDbPath(options.db);
+    const mcpStore = await openStore({ file: mcpFile, log });
+    const mcpRepo = new Repository(mcpStore);
+
+    if (options.reset) {
+      mcpRepo.reset();
+      log("workspace reset");
+    }
+    if (mcpRepo.isEmpty()) {
+      const seeded = seedDemo(mcpRepo);
+      log(`seeded demo workspace with ${seeded.agents.length} agents`);
+    }
+
+    const mcpWorkspace = mcpRepo.getOrCreateWorkspace();
+    log(
+      `mcp: ${mcpStore.driver} ${mcpStore.file ?? mcpFile} · workspace ${mcpWorkspace.id} · transport stdio`,
+    );
+
+    await runMcpServer({
+      repo: mcpRepo,
+      ctx: { actor: "preview-owner", driver: mcpStore.driver, dbPath: mcpStore.file ?? mcpFile },
+      stderr: process.stderr,
+    });
+
+    mcpStore.close();
     return 0;
   }
 
