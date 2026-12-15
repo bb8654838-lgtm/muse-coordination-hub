@@ -3,5 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "type": "module",
+  "bin": { "muse-packs": "./bin/packs.mjs" },
+  "scripts": {
+    "packs": "node bin/packs.mjs list",
+    "packs:verify": "node bin/packs.mjs verify"
+  },
   "exports": { ".": "./src/index.ts", "./server": "./src/server.ts" }
 }
