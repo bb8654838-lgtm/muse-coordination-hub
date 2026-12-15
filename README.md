@@ -19,7 +19,7 @@ Cold start is ~250 ms; nothing leaves your machine.
 ![Muse Coordination Hub local preview](docs/assets/demo.gif)
 
 > Zero dependencies. Zero `preinstall`/`postinstall` scripts. The published package is
-> ~21 kB of plain Node — read all of it before you run it.
+> ~29 kB of plain Node — read all of it before you run it.
 
 Then, when you want it shared, point the same hub at Postgres/Supabase.
 
@@ -308,9 +308,61 @@ POST /api/messages
 POST /api/files
 POST /api/tasks/:id/ack
 POST /api/tasks/:id/complete
+
+POST /api/mcp                        # MCP Streamable HTTP (authenticated)
+GET  /.well-known/agent.json         # A2A Agent Card (public, capability-only)
+GET  /.well-known/agent-card.json    # A2A Agent Card alias
 ```
 
 Every route returns JSON. Agent routes expect `Authorization: Bearer <agent-key>` except registration. Error responses use `{ "error": { "code", "message" } }` and do not expose database details. File uploads carry base64 JSON payloads, are limited to 3 MiB in Phase 0, and are stored in the migration-created private `handoffs` bucket.
+
+## MCP: drive the hub from your editor's agent
+
+The same coordination surface is exposed over the Model Context Protocol, so
+Claude Code, Cursor, Claude Desktop and any other MCP client can read workspace
+state and move tasks without a bespoke integration.
+
+```bash
+npx -y muse-coordination-hub mcp      # local, zero-key, stdio
+```
+
+For a hosted workspace, point an HTTP MCP client at `/api/mcp` with an agent
+bearer key or an owner session — unauthenticated requests are rejected with
+`401` before any workspace data is read. Eleven tools are exposed
+(`muse_workspace_status`, `muse_list_agents`, `muse_list_tasks`, `muse_create_task`,
+`muse_update_task`, …) plus `muse://workspace/*` resources. Copy-paste configs
+for each client, and the local/hosted tool mapping, live in
+[docs/MCP.md](docs/MCP.md).
+
+## A2A: public agent card
+
+Agents that speak A2A can discover this hub without credentials:
+
+```bash
+curl -s https://your-hub.example/.well-known/agent.json | jq .
+```
+
+The card is capability-only — protocol version, supported input/output modes,
+and the coordination skills on offer. It contains no workspace ids, agent names,
+keys or hashes. See [docs/A2A.md](docs/A2A.md) for the full field reference and
+verification steps.
+
+## Skill Pack Index
+
+Roles are shipped as immutable, versioned packs rather than prompts copied
+between agents. The generated index lives in `packages/skills/catalog.json` and a
+zero-dependency inspector reads it:
+
+```bash
+node packages/skills/bin/packs.mjs list         # presets and packs, live counts
+node packages/skills/bin/packs.mjs list --json  # stable JSON index for tooling
+node packages/skills/bin/packs.mjs show sales-growth
+node packages/skills/bin/packs.mjs verify       # catalog <-> disk parity + sha256
+```
+
+Assigning a role to an agent stores the preset id, so a pack fix propagates to
+every agent that uses it. Browse, apply and extend packs in
+[docs/PACKS.md](docs/PACKS.md).
 
 ## Verification
 

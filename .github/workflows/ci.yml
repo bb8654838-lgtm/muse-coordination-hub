@@ -112,6 +112,12 @@ jobs:
       - name: Preview live boot (real CLI, real HTTP, clean shutdown)
         run: node packages/preview/test/live-boot.mjs
 
+      - name: MCP stdio handshake (initialize -> tools -> resources)
+        run: node tests/mcp_stdio_suite.mjs
+
+      - name: Skill pack index guard
+        run: node tests/pack_index_cli.cjs
+
       - name: npm tarball contract
         working-directory: packages/preview
         run: |

@@ -50,12 +50,12 @@ Current output:
 ```text
 npm notice name: muse-coordination-hub
 npm notice version: 0.1.0
-npm notice package size: 20.7 kB
-npm notice unpacked size: 66.6 kB
-npm notice total files: 16
+npm notice package size: 29.1 kB
+npm notice unpacked size: 101.3 kB
+npm notice total files: 20
 ```
 
-Sixteen files, ~21 kB compressed. The published file list is pinned to three entries in
+Twenty files, ~29 kB compressed. The published file list is pinned to three entries in
 `package.json` (`"files": ["src/", "README.md", "LICENSE"]`), so the tarball cannot
 silently grow to include build output, fixtures, or local data.
 
@@ -69,6 +69,11 @@ tar -xzOf muse-coordination-hub-0.1.0.tgz package/src/server.mjs | less
 
 Or read the same files directly in [`packages/preview/src`](../packages/preview/src) on
 GitHub — the tarball and the repository are the same bytes.
+
+The Phase C additions are the MCP server (`src/mcp/protocol.mjs`, `src/mcp/tools.mjs`,
+`src/mcp/server.mjs`) and the A2A card builder (`src/a2a.mjs`). They add no
+dependencies and no lifecycle scripts: `dependencies`, `devDependencies` and
+`scripts` are all still empty objects in [`packages/preview/package.json`](../packages/preview/package.json).
 
 ## 3. The preview makes no network calls
 
