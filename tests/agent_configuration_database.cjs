@@ -1,6 +1,7 @@
 /* Starts and stops only its own PostgreSQL fixture; no live database access. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
@@ -12,9 +13,12 @@ if (probe.error || probe.status !== 0 || process.getuid?.() === 0) {
   if (!["initdb", "pg_ctl", "psql"].every(name => fs.existsSync(path.join(bin, name)))) {
     console.log("Configuration PostgreSQL fixture skipped: server binaries unavailable.");
   } else {
-    const fixtures = path.join(root, "tests", "stage-b-fixtures");
-    fs.mkdirSync(fixtures, { recursive: true });
-    const dir = fs.mkdtempSync(path.join(fixtures, "pg-"));
+    // Unix-domain socket paths are capped at 104 bytes on Linux and 103 on macOS.
+    // The repository path on CI runners (/home/runner/work/<repo>/<repo>) already eats
+    // ~60 of those bytes, so the fixture dir must live in the short system temp dir
+    // rather than under tests/. Using os.tmpdir() keeps this portable and also stops
+    // leftover fixture directories from accumulating inside the working tree.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "muse-pg-"));
     const data = path.join(dir, "d"), sockets = path.join(dir, "s");
     fs.mkdirSync(sockets, { mode: 0o700 });
     assert.ok(Buffer.byteLength(path.join(sockets, ".s.PGSQL.5432")) < 104, "Fixture socket path is too long");
@@ -49,6 +53,7 @@ if (probe.error || probe.status !== 0 || process.getuid?.() === 0) {
     } finally {
       if (started) run("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);
       assert.ok(!fs.existsSync(path.join(data, "postmaster.pid")), "Fixture PostgreSQL was not released");
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   }
 }
